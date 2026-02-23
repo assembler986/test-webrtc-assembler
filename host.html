@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Host - Camera Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; gap: 20px; padding: 20px; background: #f0f0f0; }
+        #div-a { width: 250px; background: white; padding: 15px; border-radius: 8px; border: 1px solid #ccc; }
+        #div-b { flex: 1; background: white; padding: 15px; border-radius: 8px; border: 1px solid #ccc; }
+        .chat-area { height: 150px; border: 1px solid #ddd; overflow-y: auto; padding: 10px; margin-bottom: 10px; }
+        video { width: 100%; border-radius: 5px; background: #000; }
+        .online { color: green; font-weight: bold; }
+        .offline { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="div-a">
+        <h3>Updates</h3>
+        <p>Call Status: <span id="status-label" class="offline">IDLE</span></p>
+        <div id="log" style="font-size: 11px; color: #555;">Connecting to lobby...</div>
+    </div>
+
+    <div id="div-b">
+        <h3>User's Camera</h3>
+        <video id="remote-video" autoplay playsinline></video>
+        <hr>
+        <div id="chat-box" class="chat-area"></div>
+        <input type="text" id="chat-input" placeholder="Message user...">
+        <button onclick="sendChat()">Send</button>
+    </div>
+
+<script>
+    const MY_ID = 'test-host-id-123';
+    const peer = new Peer(MY_ID);
+    let isCallActive = false; // YOUR STATUS VARIABLE
+    let dataConn = null;
+
+    function addLog(msg) {
+        document.getElementById('log').innerHTML += `<br>• ${msg}`;
+    }
+
+    peer.on('open', (id) => addLog("Ready. Tell User to call: " + id));
+
+    // Listen for Chat
+    peer.on('connection', (conn) => {
+        dataConn = conn;
+        addLog("User connected to chat.");
+        conn.on('data', (data) => {
+            document.getElementById('chat-box').innerHTML += `<p><b>User:</b> ${data}</p>`;
+        });
+    });
+
+    // Listen for Video
+    peer.on('call', (call) => {
+        addLog("Video call starting...");
+        navigator.mediaDevices.getUserMedia({video: true, audio: true}).then((stream) => {
+            call.answer(stream);
+            isCallActive = true;
+            document.getElementById('status-label').innerText = "IN A VIDEO CALL";
+            document.getElementById('status-label').className = "online";
+
+            call.on('stream', (userStream) => {
+                document.getElementById('remote-video').srcObject = userStream;
+            });
+
+            // 8-Second Disconnect Rule
+            call.on('close', () => {
+                addLog("User left. Waiting 8s to confirm...");
+                setTimeout(() => {
+                    isCallActive = false;
+                    document.getElementById('status-label').innerText = "DISCONNECTED";
+                    document.getElementById('status-label').className = "offline";
+                    document.getElementById('remote-video').srcObject = null;
+                }, 8000);
+            });
+        });
+    });
+
+    function sendChat() {
+        const msg = document.getElementById('chat-input').value;
+        if (dataConn && msg) {
+            dataConn.send(msg);
+            document.getElementById('chat-box').innerHTML += `<p><b>You:</b> ${msg}</p>`;
+            document.getElementById('chat-input').value = "";
+        }
+    }
+</script>
+</body>
+</html>

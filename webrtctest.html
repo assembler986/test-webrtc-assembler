@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebRTC Connection Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 40px; text-align: center; }
+        .box { border: 2px solid #ccc; padding: 20px; border-radius: 10px; display: inline-block; }
+        #result { font-weight: bold; font-size: 1.2em; margin-top: 10px; }
+        .success { color: green; }
+        .fail { color: red; }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <h3>Step 1: Checking the "Phone Book"</h3>
+        <p id="step-1">Checking for PeerJS library...</p>
+        
+        <h3>Step 2: Checking the "Lobby"</h3>
+        <p id="step-2">Waiting for server response...</p>
+        
+        <div id="result">Testing...</div>
+    </div>
+
+    <script>
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const result = document.getElementById('result');
+
+        // Check if the script loaded
+        if (typeof Peer !== 'undefined') {
+            step1.innerText = "✅ Library Loaded Successfully!";
+            step1.className = "success";
+            
+            // Try to connect to the PeerJS Cloud
+            const peer = new Peer();
+
+            peer.on('open', (id) => {
+                step2.innerText = "✅ Connected to Lobby! Your ID is: " + id;
+                step2.className = "success";
+                result.innerText = "ALL SYSTEMS WORKING!";
+                result.className = "success";
+            });
+
+            peer.on('error', (err) => {
+                step2.innerText = "❌ Failed to reach Lobby: " + err.type;
+                step2.className = "fail";
+                result.innerText = "CONNECTION BLOCKED";
+                result.className = "fail";
+            });
+
+        } else {
+            step1.innerText = "❌ Library NOT Loaded (Blocked by internet)";
+            step1.className = "fail";
+            result.innerText = "TEST FAILED";
+            result.className = "fail";
+        }
+    </script>
+</body>
+</html>

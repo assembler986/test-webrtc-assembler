@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User - Camera Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; gap: 20px; padding: 20px; background: #eef; }
+        #div-a { width: 250px; background: white; padding: 15px; border-radius: 8px; border: 1px solid #ccc; }
+        #div-b { flex: 1; background: white; padding: 15px; border-radius: 8px; border: 1px solid #ccc; }
+        .chat-area { height: 150px; border: 1px solid #ddd; overflow-y: auto; padding: 10px; margin-bottom: 10px; }
+        video { width: 100%; border-radius: 5px; background: #000; transform: scaleX(-1); }
+    </style>
+</head>
+<body>
+
+    <div id="div-a">
+        <h3>Controls</h3>
+        <button id="call-btn" onclick="startEverything()" style="background: green; color: white; padding: 10px; width: 100%; cursor: pointer;">START CALL</button>
+        <p id="user-status" style="font-size: 12px; margin-top: 10px;">Status: Idle</p>
+    </div>
+
+    <div id="div-b">
+        <h3>Host's Camera</h3>
+        <video id="remote-video" autoplay playsinline></video>
+        <hr>
+        <div id="chat-box" class="chat-area"></div>
+        <input type="text" id="chat-input" placeholder="Message host...">
+        <button onclick="sendChat()">Send</button>
+    </div>
+
+<script>
+    const HOST_ID = 'test-host-id-123';
+    const peer = new Peer();
+    let dataConn = null;
+
+    function startEverything() {
+        document.getElementById('user-status').innerText = "Status: Accessing camera...";
+        navigator.mediaDevices.getUserMedia({video: true, audio: true}).then((stream) => {
+            // 1. Start Video
+            const call = peer.call(HOST_ID, stream);
+            call.on('stream', (hostStream) => {
+                document.getElementById('remote-video').srcObject = hostStream;
+                document.getElementById('user-status').innerText = "Status: CONNECTED";
+            });
+
+            // 2. Start Chat
+            dataConn = peer.connect(HOST_ID);
+            dataConn.on('data', (data) => {
+                document.getElementById('chat-box').innerHTML += `<p><b>Host:</b> ${data}</p>`;
+            });
+            
+            document.getElementById('call-btn').disabled = true;
+        }).catch(err => alert("Please allow camera access!"));
+    }
+
+    function sendChat() {
+        const msg = document.getElementById('chat-input').value;
+        if (dataConn && msg) {
+            dataConn.send(msg);
+            document.getElementById('chat-box').innerHTML += `<p><b>You:</b> ${msg}</p>`;
+            document.getElementById('chat-input').value = "";
+        }
+    }
+</script>
+</body>
+</html>
